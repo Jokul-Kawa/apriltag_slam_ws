@@ -1,0 +1,9 @@
+cam0:
+  camera_model: pinhole
+  intrinsics: [480.96780, 481.53906, 313.48237, 226.04314]
+  distortion_model: radtan
+  distortion_coeffs: [0.18028, -0.21654, -0.00068, -0.00130, 0.00000]
+  resolution: [640, 480]
+  tagtopic: /usb_cam/tags
+  rostopic: /usb_cam/image_raw
+  rig_body: camera_rig

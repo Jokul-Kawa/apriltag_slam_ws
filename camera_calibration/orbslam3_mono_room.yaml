@@ -1,0 +1,37 @@
+%YAML:1.0
+
+# Monocular ORB-SLAM3 settings derived from camera_calibration/cameras.yaml.
+
+Camera.type: "PinHole"
+
+Camera.fx: 480.96780
+Camera.fy: 481.53906
+Camera.cx: 313.48237
+Camera.cy: 226.04314
+
+Camera.k1: 0.18028
+Camera.k2: -0.21654
+Camera.p1: -0.00068
+Camera.p2: -0.00130
+
+Camera.width: 640
+Camera.height: 480
+Camera.fps: 30.0
+Camera.RGB: 0
+
+ORBextractor.nFeatures: 1500
+ORBextractor.scaleFactor: 1.2
+ORBextractor.nLevels: 8
+ORBextractor.iniThFAST: 15
+ORBextractor.minThFAST: 7
+
+Viewer.KeyFrameSize: 0.05
+Viewer.KeyFrameLineWidth: 1.0
+Viewer.GraphLineWidth: 0.9
+Viewer.PointSize: 2.0
+Viewer.CameraSize: 0.08
+Viewer.CameraLineWidth: 3.0
+Viewer.ViewpointX: 0.0
+Viewer.ViewpointY: -0.7
+Viewer.ViewpointZ: -1.8
+Viewer.ViewpointF: 500.0

@@ -1,0 +1,57 @@
+<launch>
+  <arg name="video_device" default="/dev/video4"/>
+  <arg name="image_width" default="640"/>
+  <arg name="image_height" default="480"/>
+  <arg name="pixel_format" default="mjpeg"/>
+  <arg name="camera_frame_id" default="usb_cam"/>
+  <arg name="io_method" default="mmap"/>
+  <arg name="framerate" default="30"/>
+  <arg name="tag_family" default="0"/>
+  <arg name="black_border" default="1"/>
+
+  <arg name="calibration_file" default="$(env HOME)/apriltag_slam_ws/camera_calibration/cameras.yaml"/>
+  <arg name="camera_poses_file" default="$(env HOME)/apriltag_slam_ws/camera_calibration/camera_poses.yaml"/>
+  <arg name="tagslam_config_file" default="$(env HOME)/apriltag_slam_ws/camera_calibration/tagslam.yaml"/>
+
+  <arg name="output_dir" default="$(env HOME)/tagslam_output/live_showcase"/>
+  <arg name="outbag" default="$(arg output_dir)/out.bag"/>
+  <arg name="rviz_config" default="$(env HOME)/apriltag_slam_ws/rviz/tagslam_showcase.rviz"/>
+  <arg name="tag_mesh_family" default="36_11"/>
+  <arg name="tag_model_file" default="$(arg tagslam_config_file)"/>
+  <arg name="camera_model_file" default="$(arg calibration_file)"/>
+  <arg name="vehicle_mesh_name" default="hummingbird"/>
+  <arg name="vehicle_link_name" default="camera_rig"/>
+  <arg name="vehicle_yaw" default="0.0"/>
+
+  <include file="$(env HOME)/apriltag_slam_ws/camera_calibration/live_pipeline.launch">
+    <arg name="video_device" value="$(arg video_device)"/>
+    <arg name="image_width" value="$(arg image_width)"/>
+    <arg name="image_height" value="$(arg image_height)"/>
+    <arg name="pixel_format" value="$(arg pixel_format)"/>
+    <arg name="camera_frame_id" value="$(arg camera_frame_id)"/>
+    <arg name="io_method" value="$(arg io_method)"/>
+    <arg name="framerate" value="$(arg framerate)"/>
+    <arg name="tag_family" value="$(arg tag_family)"/>
+    <arg name="black_border" value="$(arg black_border)"/>
+    <arg name="calibration_file" value="$(arg calibration_file)"/>
+    <arg name="camera_poses_file" value="$(arg camera_poses_file)"/>
+    <arg name="tagslam_config_file" value="$(arg tagslam_config_file)"/>
+    <arg name="output_dir" value="$(arg output_dir)"/>
+    <arg name="outbag" value="$(arg outbag)"/>
+  </include>
+
+  <include file="$(find tagslam_viz)/launch/visualize_tags.launch">
+    <arg name="family" value="$(arg tag_mesh_family)"/>
+    <arg name="tag_id_file" value="$(arg tag_model_file)"/>
+  </include>
+
+  <include file="$(find tagslam_viz)/launch/visualize_cameras.launch">
+    <arg name="cameras_file" value="$(arg camera_model_file)"/>
+  </include>
+
+  <param name="$(arg vehicle_mesh_name)"
+         command="$(find xacro)/xacro '$(find tagslam_viz)/urdf/mesh.urdf.xacro' name:=$(arg vehicle_mesh_name) link_name:=$(arg vehicle_link_name) yaw:=$(arg vehicle_yaw)"/>
+
+  <node pkg="rviz" type="rviz" name="rviz"
+        args="-d $(arg rviz_config)" output="screen"/>
+</launch>

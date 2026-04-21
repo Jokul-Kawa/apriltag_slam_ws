@@ -1,0 +1,12 @@
+<launch>
+  <node pkg="apriltag_ros" type="apriltag_detector_node"
+        name="apriltag_detector" output="screen" ns="usb_cam">
+    <param name="family" type="int" value="0"/>
+    <param name="type" type="int" value="0"/>
+    <param name="black_border" type="int" value="1"/>
+
+    <remap from="apriltag_detector/image" to="/usb_cam/image_raw"/>
+    <remap from="apriltag_detector/tags" to="tags"/>
+    <remap from="apriltag_detector/disp" to="disp"/>
+  </node>
+</launch>

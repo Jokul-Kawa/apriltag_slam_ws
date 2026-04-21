@@ -1,0 +1,300 @@
+<launch>
+  <arg name="video_device" default="/dev/video4"/>
+  <arg name="image_width" default="640"/>
+  <arg name="image_height" default="480"/>
+  <arg name="pixel_format" default="mjpeg"/>
+  <arg name="camera_frame_id" default="usb_cam"/>
+  <arg name="io_method" default="mmap"/>
+  <arg name="framerate" default="30"/>
+  <arg name="raw_tag_topic" default="/usb_cam/tags"/>
+  <arg name="filtered_tag_topic" default="/usb_cam/tags_filtered"/>
+  <arg name="ignored_tag_ids" default="2,5"/>
+  <arg name="tag_family" default="0"/>
+  <arg name="black_border" default="1"/>
+  <arg name="apriltag_type" default="1"/>
+  <arg name="apriltag_decimate" default="1"/>
+  <arg name="apriltag_nthreads" default="4"/>
+  <arg name="trajectory_sparse_path_min_distance" default="0.12"/>
+  <arg name="trajectory_sparse_path_min_index_gap" default="10"/>
+  <arg name="trajectory_sparse_path_max_points" default="0"/>
+  <arg name="trajectory_sparse_odom_min_distance" default="0.07"/>
+  <arg name="trajectory_sparse_odom_min_period" default="0.22"/>
+  <arg name="trajectory_output_path_from_odom" default="false"/>
+  <arg name="trajectory_bridge_min_blind_period" default="0.45"/>
+  <arg name="trajectory_bridge_requires_known_tag" default="true"/>
+  <arg name="trajectory_bridge_recovery_timeout" default="0.9"/>
+  <arg name="trajectory_bridge_allow_soft_recovery" default="true"/>
+  <arg name="trajectory_bridge_interpolate_odom" default="true"/>
+  <arg name="trajectory_bridge_interpolation_distance" default="0.20"/>
+  <arg name="trajectory_bridge_max_intermediate_poses" default="24"/>
+  <arg name="trajectory_blind_extrapolation_enabled" default="true"/>
+  <arg name="trajectory_blind_prediction_period" default="0.10"/>
+  <arg name="trajectory_blind_prediction_input_timeout" default="0.30"/>
+  <arg name="trajectory_blind_prediction_max_duration" default="12.0"/>
+  <arg name="trajectory_blind_linear_decay" default="0.98"/>
+  <arg name="trajectory_blind_max_linear_speed" default="1.8"/>
+
+  <arg name="calibration_file" default="$(env HOME)/apriltag_slam_ws/camera_calibration/cameras.yaml"/>
+  <arg name="camera_poses_file" default="$(env HOME)/apriltag_slam_ws/camera_calibration/camera_poses.yaml"/>
+  <arg name="tagslam_config_file" default="$(env HOME)/apriltag_slam_ws/camera_calibration/tagslam_room.yaml"/>
+
+  <arg name="output_dir" default="$(env HOME)/tagslam_output/live_room"/>
+  <arg name="outbag" default="$(arg output_dir)/out.bag"/>
+  <arg name="rviz_config" default="$(env HOME)/apriltag_slam_ws/rviz/tagslam_room.rviz"/>
+  <arg name="camera_model_file" default="$(arg calibration_file)"/>
+  <arg name="show_detection_image" default="true"/>
+  <arg name="show_room_survey" default="false"/>
+  <arg name="show_room_layout" default="true"/>
+  <arg name="show_path_axes" default="true"/>
+  <arg name="show_tracking_alert" default="true"/>
+  <arg name="room_survey_anchor_tag_id" default="38"/>
+  <arg name="room_survey_tag_size" default="0.45"/>
+  <arg name="room_survey_marker_topic" default="/room/survey_marker"/>
+  <arg name="room_layout_marker_topic" default="/room/layout_marker"/>
+  <arg name="room_layout_output_dir" default="$(arg output_dir)"/>
+  <arg name="room_layout_export_enabled" default="true"/>
+  <arg name="room_layout_export_formats" default="json,csv,png,geojson"/>
+  <arg name="debug_record_enabled" default="true"/>
+  <arg name="debug_record_bag" default="$(arg output_dir)/live_debug.bag"/>
+  <arg name="debug_record_image_rate" default="2.0"/>
+  <arg name="debug_record_image_topic" default="/survey/debug/disp_throttled"/>
+  <arg name="room_layout_wall_tag_height_filter_mode" default="auto"/>
+  <arg name="room_layout_wall_tag_height_auto_min_count" default="4"/>
+  <arg name="room_layout_min_wall_tag_height" default="0.05"/>
+  <arg name="room_layout_min_wall_normal_xy" default="0.45"/>
+  <arg name="room_layout_min_wall_cluster_tags" default="2"/>
+  <arg name="room_layout_room_merge_distance" default="5.0"/>
+  <arg name="room_layout_same_side_room_merge_distance" default="1.20"/>
+  <arg name="room_layout_same_side_room_merge_requires_low_confidence" default="false"/>
+  <arg name="room_layout_same_side_room_merge_max_area" default="10.0"/>
+  <arg name="room_layout_same_side_room_merge_max_path_length" default="14.0"/>
+  <arg name="room_layout_same_side_room_merge_max_wall_support_count" default="2"/>
+  <arg name="room_layout_doorway_side_margin" default="0.45"/>
+  <arg name="room_layout_doorway_max_gap" default="2.4"/>
+  <arg name="room_layout_doorway_min_wall_tag_count" default="2"/>
+  <arg name="room_layout_min_open_room_wall_support_count" default="1"/>
+  <arg name="room_layout_fragment_max_area" default="6.0"/>
+  <arg name="room_layout_fragment_max_path_length" default="10.0"/>
+  <arg name="room_layout_fragment_max_doorway_count" default="1"/>
+  <arg name="room_layout_fragment_max_wall_support_count" default="2"/>
+  <arg name="room_layout_retained_doorway_min_room_uses" default="1"/>
+  <arg name="room_layout_retained_doorway_min_crossings" default="1"/>
+  <arg name="path_axes_marker_topic" default="/tagslam/path_axes_marker"/>
+  <arg name="tracking_alert_marker_topic" default="/tagslam/tracking_alert_marker"/>
+  <arg name="fused_odom_topic" default="/survey/fused_odom"/>
+  <arg name="fused_path_topic" default="/survey/fused_path"/>
+  <arg name="reliable_odom_topic" default="/survey/reliable_odom"/>
+  <arg name="reliable_path_topic" default="/survey/reliable_path"/>
+  <arg name="fused_state_topic" default="/survey/fused_state_text"/>
+  <arg name="fused_active_topic" default="/survey/fused_state_active"/>
+  <arg name="fused_marker_topic" default="/survey/fused_state_marker"/>
+  <arg name="enable_orbslam" default="true"/>
+  <arg name="orbslam_binary" default="$(env HOME)/apriltag_slam_ws/external/ORB_SLAM3/Examples/ROS/ORB_SLAM3/Mono"/>
+  <arg name="orbslam_vocabulary" default="$(env HOME)/apriltag_slam_ws/external/ORB_SLAM3/Vocabulary/ORBvoc.txt"/>
+  <arg name="orbslam_settings" default="$(env HOME)/apriltag_slam_ws/camera_calibration/orbslam3_mono_room.yaml"/>
+  <arg name="orbslam_use_viewer" default="false"/>
+  <arg name="orbslam_odom_topic" default="/orbslam3/odom"/>
+  <arg name="orbslam_path_topic" default="/orbslam3/path"/>
+  <arg name="orbslam_tracking_ok_topic" default="/orbslam3/tracking_ok"/>
+  <arg name="orbslam_loop_topic" default="/orbslam3/loop_detected"/>
+  <arg name="tagslam_respawn" default="true"/>
+  <arg name="optimizer_soft_recovery" default="true"/>
+  <arg name="optimizer_soft_recovery_visible_tags" default="2"/>
+
+  <node pkg="tagslam_viz" type="filter_apriltag_ids.py" name="filter_apriltag_ids"
+        output="screen">
+    <param name="input_topic" value="$(arg raw_tag_topic)"/>
+    <param name="output_topic" value="$(arg filtered_tag_topic)"/>
+    <param name="exclude_tag_ids" value="$(arg ignored_tag_ids)"/>
+  </node>
+
+  <include file="$(env HOME)/apriltag_slam_ws/camera_calibration/live_pipeline.launch">
+    <arg name="video_device" value="$(arg video_device)"/>
+    <arg name="image_width" value="$(arg image_width)"/>
+    <arg name="image_height" value="$(arg image_height)"/>
+    <arg name="pixel_format" value="$(arg pixel_format)"/>
+    <arg name="camera_frame_id" value="$(arg camera_frame_id)"/>
+    <arg name="io_method" value="$(arg io_method)"/>
+    <arg name="framerate" value="$(arg framerate)"/>
+    <arg name="tag_family" value="$(arg tag_family)"/>
+    <arg name="black_border" value="$(arg black_border)"/>
+    <arg name="apriltag_type" value="$(arg apriltag_type)"/>
+    <arg name="apriltag_decimate" value="$(arg apriltag_decimate)"/>
+    <arg name="apriltag_nthreads" value="$(arg apriltag_nthreads)"/>
+    <arg name="calibration_file" value="$(arg calibration_file)"/>
+    <arg name="camera_poses_file" value="$(arg camera_poses_file)"/>
+    <arg name="tagslam_config_file" value="$(arg tagslam_config_file)"/>
+    <arg name="output_dir" value="$(arg output_dir)"/>
+    <arg name="outbag" value="$(arg outbag)"/>
+    <arg name="trajectory_sparse_path_min_distance" value="$(arg trajectory_sparse_path_min_distance)"/>
+    <arg name="trajectory_sparse_path_min_index_gap" value="$(arg trajectory_sparse_path_min_index_gap)"/>
+    <arg name="trajectory_sparse_path_max_points" value="$(arg trajectory_sparse_path_max_points)"/>
+    <arg name="trajectory_sparse_odom_min_distance" value="$(arg trajectory_sparse_odom_min_distance)"/>
+    <arg name="trajectory_sparse_odom_min_period" value="$(arg trajectory_sparse_odom_min_period)"/>
+    <arg name="tagslam_camera_tag_topic" value="$(arg filtered_tag_topic)"/>
+    <arg name="trajectory_output_path_from_odom" value="$(arg trajectory_output_path_from_odom)"/>
+    <arg name="trajectory_bridge_min_blind_period" value="$(arg trajectory_bridge_min_blind_period)"/>
+    <arg name="trajectory_bridge_requires_known_tag" value="$(arg trajectory_bridge_requires_known_tag)"/>
+    <arg name="trajectory_bridge_recovery_timeout" value="$(arg trajectory_bridge_recovery_timeout)"/>
+    <arg name="trajectory_bridge_allow_soft_recovery" value="$(arg trajectory_bridge_allow_soft_recovery)"/>
+    <arg name="trajectory_bridge_interpolate_odom" value="$(arg trajectory_bridge_interpolate_odom)"/>
+    <arg name="trajectory_bridge_interpolation_distance" value="$(arg trajectory_bridge_interpolation_distance)"/>
+    <arg name="trajectory_bridge_max_intermediate_poses" value="$(arg trajectory_bridge_max_intermediate_poses)"/>
+    <arg name="trajectory_blind_extrapolation_enabled" value="$(arg trajectory_blind_extrapolation_enabled)"/>
+    <arg name="trajectory_blind_prediction_period" value="$(arg trajectory_blind_prediction_period)"/>
+    <arg name="trajectory_blind_prediction_input_timeout" value="$(arg trajectory_blind_prediction_input_timeout)"/>
+    <arg name="trajectory_blind_prediction_max_duration" value="$(arg trajectory_blind_prediction_max_duration)"/>
+    <arg name="trajectory_blind_linear_decay" value="$(arg trajectory_blind_linear_decay)"/>
+    <arg name="trajectory_blind_max_linear_speed" value="$(arg trajectory_blind_max_linear_speed)"/>
+    <arg name="tagslam_respawn" value="$(arg tagslam_respawn)"/>
+    <arg name="optimizer_soft_recovery" value="$(arg optimizer_soft_recovery)"/>
+    <arg name="optimizer_soft_recovery_visible_tags"
+         value="$(arg optimizer_soft_recovery_visible_tags)"/>
+  </include>
+
+  <include file="$(find tagslam_viz)/launch/visualize_cameras.launch">
+    <arg name="cameras_file" value="$(arg camera_model_file)"/>
+  </include>
+
+  <group if="$(arg enable_orbslam)">
+    <node pkg="tagslam_viz" type="orbslam3_mono_launcher.py" name="orbslam3_mono_launcher"
+          output="screen">
+      <param name="binary" value="$(arg orbslam_binary)"/>
+      <param name="vocabulary" value="$(arg orbslam_vocabulary)"/>
+      <param name="settings" value="$(arg orbslam_settings)"/>
+      <param name="image_topic" value="/usb_cam/image_raw"/>
+      <param name="odom_topic" value="$(arg orbslam_odom_topic)"/>
+      <param name="path_topic" value="$(arg orbslam_path_topic)"/>
+      <param name="tracking_ok_topic" value="$(arg orbslam_tracking_ok_topic)"/>
+      <param name="loop_topic" value="$(arg orbslam_loop_topic)"/>
+      <param name="frame_id" value="orbslam3_map"/>
+      <param name="child_frame_id" value="orbslam3_camera"/>
+      <param name="use_viewer" value="$(arg orbslam_use_viewer)"/>
+      <param name="publish_path" value="true"/>
+      <param name="path_max_poses" value="4000"/>
+    </node>
+  </group>
+
+  <node pkg="tagslam_viz" type="fused_localization_monitor.py" name="fused_localization_monitor"
+        output="screen">
+    <param name="fixed_frame" value="map"/>
+    <param name="child_frame_id" value="body_camera_rig"/>
+    <param name="tag_topic" value="$(arg filtered_tag_topic)"/>
+    <param name="tagslam_odom_topic" value="/tagslam/odom/body_camera_rig"/>
+    <param name="fallback_odom_topic" value="/tagslam/odom/body_camera_rig_sparse"/>
+    <param name="orb_odom_topic" value="$(arg orbslam_odom_topic)"/>
+    <param name="orb_tracking_ok_topic" value="$(arg orbslam_tracking_ok_topic)"/>
+    <param name="orb_loop_topic" value="$(arg orbslam_loop_topic)"/>
+    <param name="output_odom_topic" value="$(arg fused_odom_topic)"/>
+    <param name="output_path_topic" value="$(arg fused_path_topic)"/>
+    <param name="reliable_odom_topic" value="$(arg reliable_odom_topic)"/>
+    <param name="reliable_path_topic" value="$(arg reliable_path_topic)"/>
+    <param name="state_topic" value="$(arg fused_state_topic)"/>
+    <param name="active_topic" value="$(arg fused_active_topic)"/>
+    <param name="marker_topic" value="$(arg fused_marker_topic)"/>
+  </node>
+
+  <group if="$(arg show_detection_image)">
+    <node pkg="image_view" type="image_view" name="tagslam_detection_view"
+          args="image:=/usb_cam/disp" output="screen"/>
+  </group>
+
+  <group if="$(arg show_room_survey)">
+    <node pkg="tagslam_viz" type="room_survey_from_tf.py" name="room_survey_from_tf"
+          output="screen">
+      <param name="fixed_frame" value="map"/>
+      <param name="tag_topic" value="$(arg filtered_tag_topic)"/>
+      <param name="anchor_tag_id" value="$(arg room_survey_anchor_tag_id)"/>
+      <param name="exclude_tag_ids" value="$(arg ignored_tag_ids)"/>
+      <param name="tag_size" value="$(arg room_survey_tag_size)"/>
+      <param name="marker_topic" value="$(arg room_survey_marker_topic)"/>
+      <param name="cached_map_status_delay" value="1.4"/>
+      <param name="reset_warning_hold_sec" value="4.0"/>
+      <param name="reset_warning_visible_tags" value="1"/>
+    </node>
+  </group>
+
+  <group if="$(arg show_tracking_alert)">
+    <node pkg="tagslam_viz" type="tracking_alert_monitor.py" name="tracking_alert_monitor"
+          output="screen">
+      <param name="fixed_frame" value="map"/>
+      <param name="tag_topic" value="$(arg filtered_tag_topic)"/>
+      <param name="input_odom_topic" value="/tagslam/odom/body_camera_rig"/>
+      <param name="output_odom_topic" value="$(arg fused_odom_topic)"/>
+      <param name="marker_topic" value="$(arg tracking_alert_marker_topic)"/>
+      <param name="tag_visibility_timeout" value="0.35"/>
+      <param name="tag_message_timeout" value="0.75"/>
+      <param name="input_odom_timeout" value="0.45"/>
+      <param name="output_odom_timeout" value="0.85"/>
+      <param name="low_constraint_visible_tags" value="1"/>
+      <param name="ready_visible_tags" value="1"/>
+      <param name="ready_hold_sec" value="0.40"/>
+      <param name="show_ready_banner" value="true"/>
+    </node>
+  </group>
+
+  <group if="$(arg show_path_axes)">
+    <node pkg="tagslam_viz" type="path_axes_from_path.py" name="path_axes_from_path"
+          output="screen">
+      <param name="path_topic" value="$(arg reliable_path_topic)"/>
+      <param name="marker_topic" value="$(arg path_axes_marker_topic)"/>
+      <param name="fixed_frame" value="map"/>
+      <param name="axis_length" value="0.18"/>
+      <param name="axis_radius" value="0.03"/>
+    </node>
+  </group>
+
+  <group if="$(arg show_room_layout)">
+    <node pkg="tagslam_viz" type="room_layout_builder.py" name="room_layout_builder"
+          output="screen">
+      <param name="fixed_frame" value="map"/>
+      <param name="anchor_tag_id" value="$(arg room_survey_anchor_tag_id)"/>
+      <param name="exclude_tag_ids" value="$(arg ignored_tag_ids)"/>
+      <param name="tag_size" value="$(arg room_survey_tag_size)"/>
+      <param name="path_topic" value="$(arg reliable_path_topic)"/>
+      <param name="loop_topic" value="$(arg orbslam_loop_topic)"/>
+      <param name="marker_topic" value="$(arg room_layout_marker_topic)"/>
+      <param name="output_dir" value="$(arg room_layout_output_dir)"/>
+      <param name="export_enabled" value="$(arg room_layout_export_enabled)"/>
+      <param name="export_formats" value="$(arg room_layout_export_formats)"/>
+      <param name="wall_tag_height_filter_mode" value="$(arg room_layout_wall_tag_height_filter_mode)"/>
+      <param name="wall_tag_height_auto_min_count" value="$(arg room_layout_wall_tag_height_auto_min_count)"/>
+      <param name="min_wall_tag_height" value="$(arg room_layout_min_wall_tag_height)"/>
+      <param name="min_wall_normal_xy" value="$(arg room_layout_min_wall_normal_xy)"/>
+      <param name="min_wall_cluster_tags" value="$(arg room_layout_min_wall_cluster_tags)"/>
+      <param name="room_merge_distance" value="$(arg room_layout_room_merge_distance)"/>
+      <param name="same_side_room_merge_distance" value="$(arg room_layout_same_side_room_merge_distance)"/>
+      <param name="same_side_room_merge_requires_low_confidence"
+             value="$(arg room_layout_same_side_room_merge_requires_low_confidence)"/>
+      <param name="same_side_room_merge_max_area"
+             value="$(arg room_layout_same_side_room_merge_max_area)"/>
+      <param name="same_side_room_merge_max_path_length"
+             value="$(arg room_layout_same_side_room_merge_max_path_length)"/>
+      <param name="same_side_room_merge_max_wall_support_count"
+             value="$(arg room_layout_same_side_room_merge_max_wall_support_count)"/>
+      <param name="doorway_side_margin" value="$(arg room_layout_doorway_side_margin)"/>
+      <param name="doorway_max_gap" value="$(arg room_layout_doorway_max_gap)"/>
+      <param name="doorway_min_wall_tag_count" value="$(arg room_layout_doorway_min_wall_tag_count)"/>
+      <param name="min_open_room_wall_support_count" value="$(arg room_layout_min_open_room_wall_support_count)"/>
+      <param name="fragment_max_area" value="$(arg room_layout_fragment_max_area)"/>
+      <param name="fragment_max_path_length" value="$(arg room_layout_fragment_max_path_length)"/>
+      <param name="fragment_max_doorway_count" value="$(arg room_layout_fragment_max_doorway_count)"/>
+      <param name="fragment_max_wall_support_count" value="$(arg room_layout_fragment_max_wall_support_count)"/>
+      <param name="retained_doorway_min_room_uses" value="$(arg room_layout_retained_doorway_min_room_uses)"/>
+      <param name="retained_doorway_min_crossings" value="$(arg room_layout_retained_doorway_min_crossings)"/>
+      <param name="path_jump_split_distance" value="0.90"/>
+    </node>
+  </group>
+
+  <group if="$(arg debug_record_enabled)">
+    <node pkg="topic_tools" type="throttle" name="debug_disp_throttle"
+          args="messages /usb_cam/disp $(arg debug_record_image_rate) $(arg debug_record_image_topic)"
+          output="screen"/>
+    <node pkg="rosbag" type="record" name="live_debug_recorder"
+          args="--lz4 -O $(arg debug_record_bag) $(arg raw_tag_topic) $(arg filtered_tag_topic) /tf /tf_static /usb_cam/camera_info $(arg debug_record_image_topic) /survey/fused_path /survey/reliable_path /survey/fused_odom /survey/reliable_odom /survey/fused_state_text /survey/fused_state_active /tagslam/tracking_alert_text /tagslam/tracking_alert_active /orbslam3/tracking_ok /orbslam3/loop_detected /orbslam3/odom /orbslam3/path /tagslam/odom/body_camera_rig /tagslam/path/body_camera_rig /room/layout_marker"
+          output="screen"/>
+  </group>
+
+  <node pkg="rviz" type="rviz" name="rviz"
+        args="-d $(arg rviz_config)" output="screen"/>
+</launch>

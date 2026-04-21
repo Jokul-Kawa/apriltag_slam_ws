@@ -1,2 +1,6 @@
 .catkin_tools
 src
+build/
+devel/
+logs/
+run_outputs/

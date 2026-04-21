@@ -3,7 +3,7 @@
 #
 name: build repo
 env:
-  PACKAGE: tagslam_root
+  PACKAGE: apriltag_slam_ws
 on:
  push:
     branches: [ master]

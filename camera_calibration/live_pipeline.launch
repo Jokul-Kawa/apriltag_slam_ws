@@ -1,0 +1,131 @@
+<launch>
+  <arg name="video_device" default="/dev/video4"/>
+  <arg name="image_width" default="640"/>
+  <arg name="image_height" default="480"/>
+  <arg name="pixel_format" default="mjpeg"/>
+  <arg name="camera_frame_id" default="usb_cam"/>
+  <arg name="io_method" default="mmap"/>
+  <arg name="framerate" default="30"/>
+
+  <arg name="tag_family" default="0"/>
+  <arg name="black_border" default="1"/>
+  <arg name="apriltag_type" default="0"/>
+  <arg name="apriltag_decimate" default="1"/>
+  <arg name="apriltag_nthreads" default="4"/>
+
+  <arg name="calibration_file" default="$(env HOME)/apriltag_slam_ws/camera_calibration/cameras.yaml"/>
+  <arg name="camera_poses_file" default="$(env HOME)/apriltag_slam_ws/camera_calibration/camera_poses.yaml"/>
+  <arg name="tagslam_config_file" default="$(env HOME)/apriltag_slam_ws/camera_calibration/tagslam.yaml"/>
+
+  <arg name="output_dir" default="$(env HOME)/tagslam_output/live"/>
+  <arg name="outbag" default="$(arg output_dir)/out.bag"/>
+  <arg name="trajectory_sparse_path_min_distance" default="0.12"/>
+  <arg name="trajectory_sparse_path_min_index_gap" default="10"/>
+  <arg name="trajectory_sparse_path_max_points" default="0"/>
+  <arg name="trajectory_sparse_odom_min_distance" default="0.07"/>
+  <arg name="trajectory_sparse_odom_min_period" default="0.22"/>
+  <arg name="tagslam_camera_tag_topic" default="/usb_cam/tags"/>
+  <arg name="trajectory_output_path_from_odom" default="false"/>
+  <arg name="trajectory_bridge_enabled" default="true"/>
+  <arg name="trajectory_bridge_frame_id" default="map"/>
+  <arg name="trajectory_bridge_marker_topic" default="/tagslam/relocal_bridge_marker"/>
+  <arg name="trajectory_bridge_min_blind_period" default="0.45"/>
+  <arg name="trajectory_bridge_min_gap_distance" default="0.12"/>
+  <arg name="trajectory_bridge_max_segments" default="200"/>
+  <arg name="trajectory_bridge_line_width" default="0.03"/>
+  <arg name="trajectory_bridge_z_offset" default="0.03"/>
+  <arg name="trajectory_bridge_requires_known_tag" default="true"/>
+  <arg name="trajectory_bridge_recovery_timeout" default="0.9"/>
+  <arg name="trajectory_bridge_allow_soft_recovery" default="false"/>
+  <arg name="trajectory_bridge_interpolate_odom" default="false"/>
+  <arg name="trajectory_bridge_interpolation_distance" default="0.20"/>
+  <arg name="trajectory_bridge_max_intermediate_poses" default="24"/>
+  <arg name="trajectory_blind_extrapolation_enabled" default="false"/>
+  <arg name="trajectory_blind_prediction_period" default="0.10"/>
+  <arg name="trajectory_blind_prediction_input_timeout" default="0.30"/>
+  <arg name="trajectory_blind_prediction_max_duration" default="12.0"/>
+  <arg name="trajectory_blind_linear_decay" default="0.98"/>
+  <arg name="trajectory_blind_max_linear_speed" default="1.8"/>
+  <arg name="tagslam_respawn" default="true"/>
+  <arg name="optimizer_soft_recovery" default="true"/>
+  <arg name="optimizer_soft_recovery_visible_tags" default="2"/>
+
+  <param name="/use_sim_time" value="false"/>
+  <param name="/tagslam/output_directory" value="$(arg output_dir)"/>
+  <param name="/tagslam/outbag" value="$(arg outbag)"/>
+
+  <node name="usb_cam" pkg="usb_cam" type="usb_cam_node" output="screen"
+        respawn="true" respawn_delay="2.0">
+    <param name="video_device" value="$(arg video_device)"/>
+    <param name="image_width" value="$(arg image_width)"/>
+    <param name="image_height" value="$(arg image_height)"/>
+    <param name="pixel_format" value="$(arg pixel_format)"/>
+    <param name="camera_frame_id" value="$(arg camera_frame_id)"/>
+    <param name="io_method" value="$(arg io_method)"/>
+    <param name="framerate" value="$(arg framerate)"/>
+  </node>
+
+  <node pkg="apriltag_ros" type="apriltag_detector_node"
+        name="apriltag_detector" output="screen" ns="usb_cam"
+        respawn="true" respawn_delay="2.0">
+    <param name="family" type="int" value="$(arg tag_family)"/>
+    <param name="type" type="int" value="$(arg apriltag_type)"/>
+    <param name="black_border" type="int" value="$(arg black_border)"/>
+    <param name="decimate" type="int" value="$(arg apriltag_decimate)"/>
+    <param name="nthreads" type="int" value="$(arg apriltag_nthreads)"/>
+    <remap from="apriltag_detector/image" to="/usb_cam/image_raw"/>
+    <remap from="apriltag_detector/tags" to="tags"/>
+    <remap from="apriltag_detector/disp" to="disp"/>
+  </node>
+
+  <node pkg="tagslam" type="tagslam_node" name="tagslam" clear_params="true"
+        output="screen" respawn="$(arg tagslam_respawn)" respawn_delay="2.0">
+    <rosparam param="cameras" command="load" file="$(arg calibration_file)"/>
+    <rosparam param="tagslam_config" command="load"
+              file="$(arg tagslam_config_file)"/>
+    <rosparam param="camera_poses" command="load"
+              file="$(arg camera_poses_file)"/>
+    <param name="cameras/cam0/tagtopic" value="$(arg tagslam_camera_tag_topic)"/>
+    <param name="has_compressed_images" value="false"/>
+    <param name="playback_rate" value="10.0"/>
+    <param name="max_number_of_frames" value="1000000"/>
+    <param name="optimizer_soft_recovery" value="$(arg optimizer_soft_recovery)"/>
+    <param name="optimizer_soft_recovery_visible_tags"
+           value="$(arg optimizer_soft_recovery_visible_tags)"/>
+  </node>
+
+  <node pkg="tagslam" type="sparse_trajectory_relay.py" name="trajectory_sparse_relay"
+        output="screen" respawn="true" respawn_delay="2.0">
+    <param name="input_path_topic" value="/tagslam/path/body_camera_rig"/>
+    <param name="output_path_topic" value="/tagslam/path/body_camera_rig_sparse"/>
+    <param name="input_odom_topic" value="/tagslam/odom/body_camera_rig"/>
+    <param name="output_odom_topic" value="/tagslam/odom/body_camera_rig_sparse"/>
+    <param name="input_tag_topic" value="$(arg tagslam_camera_tag_topic)"/>
+    <param name="path_min_distance" value="$(arg trajectory_sparse_path_min_distance)"/>
+    <param name="path_min_index_gap" value="$(arg trajectory_sparse_path_min_index_gap)"/>
+    <param name="path_max_points" value="$(arg trajectory_sparse_path_max_points)"/>
+    <param name="odom_min_distance" value="$(arg trajectory_sparse_odom_min_distance)"/>
+    <param name="odom_min_period" value="$(arg trajectory_sparse_odom_min_period)"/>
+    <param name="output_path_from_odom" value="$(arg trajectory_output_path_from_odom)"/>
+    <param name="bridge_enabled" value="$(arg trajectory_bridge_enabled)"/>
+    <param name="bridge_frame_id" value="$(arg trajectory_bridge_frame_id)"/>
+    <param name="bridge_marker_topic" value="$(arg trajectory_bridge_marker_topic)"/>
+    <param name="bridge_min_blind_period" value="$(arg trajectory_bridge_min_blind_period)"/>
+    <param name="bridge_min_gap_distance" value="$(arg trajectory_bridge_min_gap_distance)"/>
+    <param name="bridge_max_segments" value="$(arg trajectory_bridge_max_segments)"/>
+    <param name="bridge_line_width" value="$(arg trajectory_bridge_line_width)"/>
+    <param name="bridge_z_offset" value="$(arg trajectory_bridge_z_offset)"/>
+    <param name="bridge_requires_known_tag" value="$(arg trajectory_bridge_requires_known_tag)"/>
+    <param name="bridge_recovery_timeout" value="$(arg trajectory_bridge_recovery_timeout)"/>
+    <param name="bridge_allow_soft_recovery" value="$(arg trajectory_bridge_allow_soft_recovery)"/>
+    <param name="bridge_interpolate_odom" value="$(arg trajectory_bridge_interpolate_odom)"/>
+    <param name="bridge_interpolation_distance" value="$(arg trajectory_bridge_interpolation_distance)"/>
+    <param name="bridge_max_intermediate_poses" value="$(arg trajectory_bridge_max_intermediate_poses)"/>
+    <param name="blind_extrapolation_enabled" value="$(arg trajectory_blind_extrapolation_enabled)"/>
+    <param name="blind_prediction_period" value="$(arg trajectory_blind_prediction_period)"/>
+    <param name="blind_prediction_input_timeout" value="$(arg trajectory_blind_prediction_input_timeout)"/>
+    <param name="blind_prediction_max_duration" value="$(arg trajectory_blind_prediction_max_duration)"/>
+    <param name="blind_linear_decay" value="$(arg trajectory_blind_linear_decay)"/>
+    <param name="blind_max_linear_speed" value="$(arg trajectory_blind_max_linear_speed)"/>
+  </node>
+</launch>

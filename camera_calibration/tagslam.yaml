@@ -1,0 +1,76 @@
+tagslam_parameters:
+  # 优化器模式: full (完整优化), slow (iSAM2+误差检测), fast (仅iSAM2)
+  optimizer_mode: fast
+  # 最小观测角度（度）- 拒绝浅角度观测
+  minimum_viewing_angle: 15.0
+  # 最小标签面积（像素^2）- 拒绝太小的标签
+  minimum_tag_area: 200
+  # 增量优化次数上限
+  max_num_incremental_opt: 50
+  # 标签角点检测误差估计（像素）
+  pixel_noise: 1.0
+  # 最大子图误差
+  max_subgraph_error: 50.0
+  # 子图绝对先验噪声
+  subgraph_abs_prior_position_noise: 0.1
+  subgraph_abs_prior_rotation_noise: 0.1
+  # 单相机系统，时间戳同步
+  use_approximate_sync: false
+
+body_defaults:
+  position_noise: 0.05
+  rotation_noise: 0.01
+
+default_body: static_tags
+
+bodies:
+  # 相机 rig - 动态刚体
+  - camera_rig:
+      is_static: false
+      type: simple
+      odom_frame_id: body_rig
+      default_tag_size: 0.45
+
+  # 静态标签 - 如果你有固定的标签板，可以在这里定义
+  # 示例：单个静态标签 ID 0
+  - static_tags:
+      is_static: true
+      default_tag_size: 0.45
+      type: simple
+      pose:
+        position:
+          x: 0
+          y: 0
+          z: 0
+        rotation:
+          x: 0
+          y: 0
+          z: 0
+        position_noise:
+          x: 0.0001
+          y: 0.0001
+          z: 0.0001
+        rotation_noise:
+          x: 0.00001
+          y: 0.00001
+          z: 0.00001
+      tags:
+        - id: 38
+          size: 0.45
+          pose:
+            position:
+              x: 0
+              y: 0
+              z: 0
+            rotation:
+              x: 0
+              y: 0
+              z: 0
+            position_noise:
+              x: 0.0001
+              y: 0.0001
+              z: 0.0001
+            rotation_noise:
+              x: 0.00001
+              y: 0.00001
+              z: 0.00001
